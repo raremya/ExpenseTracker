@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — Smart Expense Tracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="app-page">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <strong class="brand-title">Smart Expense Tracker</strong>
+          <span class="brand-sub">Personal Finance &amp; Budget Manager</span>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="period-picker" aria-label="Filter by month and year">
+          <label for="filter-month" class="sr-only">Month</label>
+          <select id="filter-month" class="select-compact"></select>
+          <label for="filter-year" class="sr-only">Year</label>
+          <select id="filter-year" class="select-compact"></select>
+        </div>
+
+        <div class="user-pill">
+          <span id="user-name-label" class="user-name">Loading...</span>
+          <button type="button" id="logout-btn" class="btn btn-ghost btn-sm">Log Out</button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Main sections">
+      <button type="button" class="nav-tab active" data-tab="overview">Dashboard</button>
+      <button type="button" class="nav-tab" data-tab="transactions">Transactions</button>
+      <button type="button" class="nav-tab" data-tab="budget">Monthly Budget</button>
+      <button type="button" class="nav-tab" data-tab="analysis">Spending Analysis</button>
+    </nav>
+  </header>
+
+  <main class="main-container">
+    <div id="global-status" class="alert hidden" role="status" aria-live="polite"></div>
+
+    <!-- Summary Cards (always visible at top for instant clarity) -->
+    <section class="summary-grid" aria-label="Monthly financial summary">
+      <article class="stat-card stat-income">
+        <span class="stat-label">Total Income</span>
+        <strong class="stat-value" id="card-total-income">$0.00</strong>
+        <span class="stat-meta" id="card-period-label">Selected month</span>
+      </article>
+
+      <article class="stat-card stat-expense">
+        <span class="stat-label">Total Expenses</span>
+        <strong class="stat-value" id="card-total-expenses">$0.00</strong>
+        <span class="stat-meta">Excludes income records</span>
+      </article>
+
+      <article class="stat-card stat-balance">
+        <span class="stat-label">Net Balance</span>
+        <strong class="stat-value" id="card-net-balance">$0.00</strong>
+        <span class="stat-meta">Income minus expenses</span>
+      </article>
+
+      <article class="stat-card stat-budget">
+        <span class="stat-label">Monthly Budget Remaining</span>
+        <strong class="stat-value" id="card-budget-remaining">Not set</strong>
+        <span class="stat-meta" id="card-budget-meta">Set a budget to monitor spending</span>
+      </article>
+    </section>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="tab-panel active" aria-label="Dashboard overview">
+      <div class="grid-two">
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Monthly Budget Progress</h2>
+              <p class="panel-subtitle">Compare your monthly expenses against your spending limit.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="budget">
+              Edit Budget
+            </button>
+          </div>
+
+          <div id="overview-budget-box" class="budget-progress-box">
+            <div class="budget-numbers">
+              <span>Spent: <strong id="overview-spent">$0.00</strong></span>
+              <span>Limit: <strong id="overview-limit">Not set</strong></span>
+            </div>
+            <div class="progress-track" aria-label="Budget usage percentage">
+              <div id="overview-progress-fill" class="progress-fill" style="width: 0%;"></div>
+            </div>
+            <div class="budget-footer">
+              <span id="overview-usage-pct">0% used</span>
+              <span id="overview-status-badge" class="status-pill status-neutral">No budget set</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Quick Actions</h2>
+              <p class="panel-subtitle">Jump straight to recording income, expenses, or reports.</p>
+            </div>
+          </div>
+          <div class="quick-actions-grid">
+            <button type="button" class="quick-action-btn" id="quick-add-expense">
+              <span class="qa-title">+ Add Expense</span>
+              <span class="qa-desc">Log food, travel, bills, or custom spending</span>
+            </button>
+            <button type="button" class="quick-action-btn" id="quick-add-income">
+              <span class="qa-title">+ Add Income</span>
+              <span class="qa-desc">Record salary, freelance, or other earnings</span>
+            </button>
+            <button type="button" class="quick-action-btn" data-jump-tab="analysis">
+              <span class="qa-title">View Charts</span>
+              <span class="qa-desc">Inspect category breakdown &amp; monthly trends</span>
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Recent Transactions</h2>
+            <p class="panel-subtitle">Latest activity for the selected month.</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="transactions">
+            Manage All
+          </button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Description</th>
+                <th>Type</th>
+                <th class="text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="recent-transactions-body">
+              <tr>
+                <td colspan="5" class="empty-cell">Loading transactions...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- TAB 2: TRANSACTIONS -->
+    <section id="tab-transactions" class="tab-panel" aria-label="Transactions management">
+      <div class="transactions-layout">
+        <article class="panel form-panel">
+          <div class="panel-header">
+            <div>
+              <h2 id="tx-form-title">Add Transaction</h2>
+              <p class="panel-subtitle">Records are validated and saved directly to MySQL.</p>
+            </div>
+            <button type="button" id="tx-cancel-edit" class="btn btn-ghost btn-sm hidden">
+              Cancel Edit
+            </button>
+          </div>
+
+          <div id="tx-form-alert" class="alert hidden" role="alert" aria-live="polite"></div>
+
+          <form id="transaction-form" novalidate>
+            <input type="hidden" id="tx-edit-id" value="" />
+
+            <div class="form-group">
+              <label for="tx-type">Transaction type</label>
+              <select id="tx-type" name="transaction_type" required>
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <div class="label-row">
+                <label for="tx-category">Category</label>
+                <button type="button" id="toggle-custom-cat" class="link-btn">+ Custom category</button>
+              </div>
+              <select id="tx-category" name="category_id" required></select>
+            </div>
+
+            <div id="custom-category-box" class="custom-cat-box hidden">
+              <label for="custom-cat-name">New custom category name</label>
+              <div class="inline-input-row">
+                <input
+                  type="text"
+                  id="custom-cat-name"
+                  placeholder="e.g. Subscriptions"
+                  maxlength="100"
+                />
+                <button type="button" id="save-custom-cat" class="btn btn-secondary btn-sm">
+                  Add
+                </button>
+              </div>
+            </div>
+
+            <div class="form-row-two">
+              <div class="form-group">
+                <label for="tx-amount">Amount ($)</label>
+                <input
+                  type="number"
+                  id="tx-amount"
+                  name="amount"
+                  step="0.01"
+                  min="0.01"
+                  placeholder="0.00"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="tx-date">Date</label>
+                <input type="date" id="tx-date" name="transaction_date" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="tx-description">Description</label>
+              <input
+                type="text"
+                id="tx-description"
+                name="description"
+                maxlength="255"
+                placeholder="Optional note (e.g. Grocery store)"
+              />
+            </div>
+
+            <button type="submit" id="tx-submit-btn" class="btn btn-primary btn-block">
+              Save Transaction
+            </button>
+          </form>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Transaction History</h2>
+              <p class="panel-subtitle">Showing saved records for the selected month.</p>
+            </div>
+            <div class="filter-group">
+              <label for="tx-filter-type" class="sr-only">Filter by type</label>
+              <select id="tx-filter-type" class="select-compact">
+                <option value="">All Types</option>
+                <option value="expense">Expenses Only</option>
+                <option value="income">Income Only</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Category</th>
+                  <th>Description</th>
+                  <th>Type</th>
+                  <th class="text-right">Amount</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="transactions-table-body">
+                <tr>
+                  <td colspan="6" class="empty-cell">Loading transactions...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 3: MONTHLY BUDGET -->
+    <section id="tab-budget" class="tab-panel" aria-label="Monthly budget management">
+      <div class="grid-two">
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Set Monthly Budget</h2>
+              <p class="panel-subtitle">Choose a month and year, then set your spending limit.</p>
+            </div>
+          </div>
+
+          <div id="budget-form-alert" class="alert hidden" role="alert" aria-live="polite"></div>
+
+          <form id="budget-form" novalidate>
+            <div class="form-row-two">
+              <div class="form-group">
+                <label for="budget-month">Month</label>
+                <select id="budget-month" name="month" required></select>
+              </div>
+              <div class="form-group">
+                <label for="budget-year">Year</label>
+                <select id="budget-year" name="year" required></select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="budget-amount">Monthly budget limit ($)</label>
+              <input
+                type="number"
+                id="budget-amount"
+                name="budget_amount"
+                step="0.01"
+                min="0"
+                placeholder="1500.00"
+                required
+              />
+              <small class="field-hint">
+                One budget is stored per month. Saving updates any existing limit for that month.
+              </small>
+            </div>
+
+            <button type="submit" id="budget-submit-btn" class="btn btn-primary btn-block">
+              Save Monthly Budget
+            </button>
+          </form>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Budget Status Breakdown</h2>
+              <p class="panel-subtitle" id="budget-detail-period">Selected month</p>
+            </div>
+          </div>
+
+          <div class="budget-metrics-list">
+            <div class="metric-row">
+              <span>Planned Monthly Budget</span>
+              <strong id="detail-budget-amount">Not set</strong>
+            </div>
+            <div class="metric-row">
+              <span>Current Monthly Expenses</span>
+              <strong id="detail-budget-expenses">$0.00</strong>
+            </div>
+            <div class="metric-row">
+              <span>Remaining Budget</span>
+              <strong id="detail-budget-remaining">Not set</strong>
+            </div>
+            <div class="metric-row">
+              <span>Usage Percentage</span>
+              <strong id="detail-budget-pct">0%</strong>
+            </div>
+          </div>
+
+          <div class="progress-track progress-lg">
+            <div id="detail-progress-fill" class="progress-fill" style="width: 0%;"></div>
+          </div>
+
+          <div id="budget-status-banner" class="alert hidden" role="status"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 4: SPENDING ANALYSIS -->
+    <section id="tab-analysis" class="tab-panel" aria-label="Spending analysis and charts">
+      <div class="grid-two">
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Category-Wise Expenses</h2>
+              <p class="panel-subtitle">Expense distribution for the selected month (excludes income).</p>
+            </div>
+          </div>
+          <div id="category-chart-container" class="chart-container"></div>
+          <div id="category-legend" class="chart-legend"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Monthly Income vs. Expenses</h2>
+              <p class="panel-subtitle" id="trend-year-subtitle">Month-by-month comparison</p>
+            </div>
+          </div>
+          <div id="monthly-chart-container" class="chart-container"></div>
+          <div class="chart-legend inline-legend">
+            <span class="legend-chip"><i class="swatch swatch-income"></i> Income</span>
+            <span class="legend-chip"><i class="swatch swatch-expense"></i> Expenses</span>
+          </div>
+        </article>
+      </div>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Category Totals Table</h2>
+            <p class="panel-subtitle">Exact expense totals matching your saved MySQL records.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th class="text-right">Transactions</th>
+                <th class="text-right">Share of Expenses</th>
+                <th class="text-right">Total Spent</th>
+              </tr>
+            </thead>
+            <tbody id="category-breakdown-body">
+              <tr>
+                <td colspan="4" class="empty-cell">Loading analysis...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal-card">
+      <h3 id="delete-modal-title">Delete Transaction?</h3>
+      <p id="delete-modal-desc">
+        Are you sure you want to permanently remove this transaction? All dashboard totals will recalculate.
+      </p>
+      <div class="modal-actions">
+        <button type="button" id="cancel-delete-btn" class="btn btn-ghost">Cancel</button>
+        <button type="button" id="confirm-delete-btn" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

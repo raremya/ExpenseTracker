@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log In — Smart Expense Tracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="auth-page">
+  <main class="auth-shell">
+    <section class="auth-brand">
+      <div class="brand-badge">Smart Expense Tracker</div>
+      <h1>Take control of every dollar, every month.</h1>
+      <p>
+        Track your income and expenses, organize spending by category, set monthly budget limits,
+        and inspect visual spending trends in one secure workspace.
+      </p>
+      <ul class="feature-highlights">
+        <li>Real-time MySQL-backed transaction history</li>
+        <li>Monthly budget warnings at 80% &amp; exceeded alerts</li>
+        <li>Category breakdown &amp; month-by-month analytics</li>
+      </ul>
+    </section>
+
+    <section class="auth-card" aria-labelledby="login-heading">
+      <h2 id="login-heading">Welcome back</h2>
+      <p class="auth-subtitle">Sign in to open your personal financial dashboard.</p>
+
+      <div id="auth-alert" class="alert hidden" role="alert" aria-live="polite"></div>
+
+      <form id="login-form" novalidate>
+        <div class="form-group">
+          <label for="login-email">Email address</label>
+          <input
+            type="email"
+            id="login-email"
+            name="email"
+            placeholder="you@example.com"
+            autocomplete="email"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input
+            type="password"
+            id="login-password"
+            name="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+
+        <button type="submit" id="login-submit" class="btn btn-primary btn-block">
+          Log In
+        </button>
+      </form>
+
+      <p class="auth-switch">
+        New here?
+        <a href="{{ url_for('register_page') }}">Create an account</a>
+      </p>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
